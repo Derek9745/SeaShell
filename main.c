@@ -26,6 +26,8 @@ HANDLE hFind = INVALID_HANDLE_VALUE;
 WIN32_FIND_DATA ffd;
 
 void listDirectories();
+void makedir();
+void checkFile();
 void runloop();
 int tokenize(char *line);
 char *line_read(char *buffer);
@@ -44,7 +46,7 @@ void runloop() {
 
     int status = 1;
    do {
-        GetCurrentDirectory(sizeof(path),path);
+         GetCurrentDirectory(sizeof(path),path);
          printf("%s>",path);
          line = line_read(buffer);
          printf("Echo> %s\n", line);
@@ -79,7 +81,6 @@ int tokenize(char *line) {
         token = strtok(NULL, delimiter);
     }
 
-
     if (args[0] == NULL) {
         printf("Invalid Command");
     }
@@ -96,19 +97,44 @@ int tokenize(char *line) {
     }
 
     else if (strcmp(args[0],"pwd")==0) {
-        char path[256];
+        char path[BUFFER_SIZE];
         DWORD length = GetCurrentDirectory(sizeof(path),path);
         printf("Current Directory: %s\n",path);
     }
-    else if (strcmp(args[0], "mkDir")==0) {
 
+    else if (strcmp(args[0], "mkdir")==0) {
+        char path[BUFFER_SIZE];//create a buffer for directory path
+        //check that input is not too long
+        if (strlen(args[1])<BUFFER_SIZE) {
+            const char* directoryName = args[1]; //assign 2nd input to buffer
+            checkFile(directoryName);//check that directory name exists or not
+            DWORD attributes = GetFileAttributesA(directoryName);//check to make sure directory is valid
+            if (attributes != INVALID_FILE_ATTRIBUTES) {
+                mkdir(directoryName);
+                printf("Created folder %s in \n", directoryName);
+            }
+        }
+        else {
+            printf("Buffer too small for current path\n");
+        }
 
-    }
-    else {
-        printf("Command not recognized");
         return 0;
     }
+}
 
+
+void checkFile(char* fileName){
+    struct stat myFile;
+    if (stat(fileName, &myFile) < 0)
+    {
+        // Doesn't exist
+
+    }
+    else if (!S_ISDIR(myFile.st_mode))
+    {
+        // Exists but is not a directory
+        printf("%s is not a valid directory path\n",fileName);
+    }
 }
 
 void listDirectories() {
@@ -121,8 +147,8 @@ void listDirectories() {
 
     do {
         if (ffd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) {
-            if (strcmp(ffd.cFileName, ".") != 0 && strcmp(ffd.cFileName, "..") != 0) {
-                printf("%s\n", ffd.cFileName);
+            if (strcmp(ffd.cFileName, ".") == 0 && strcmp(ffd.cFileName, "..") == 0) {
+                continue;
             }
         }
     }
